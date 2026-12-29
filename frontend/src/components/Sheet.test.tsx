@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { choose } from "../test/choose";
 import { renderApp } from "../test/renderApp";
 import { db } from "../test/server";
 
@@ -11,7 +12,6 @@ async function openNewTransaction() {
   const [button] = await screen.findAllByRole("button", { name: "Novo lançamento" });
   await app.user.click(button);
   const dialog = await screen.findByRole("dialog", { name: "Novo lançamento" });
-  await within(dialog).findByRole("option", { name: "Conta corrente" });
   return { ...app, dialog, sheet: within(dialog) };
 }
 
@@ -82,8 +82,8 @@ describe("Fechar formulário sem salvar", () => {
 
     await user.type(sheet.getByRole("textbox", { name: "Valor" }), "50");
     await user.type(sheet.getByRole("textbox", { name: "Descrição" }), "Padaria");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Saiu de" }), "Conta corrente");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Categoria" }), "Mercado");
+    await choose(user, sheet.getByRole("combobox", { name: "Saiu de" }), "Conta corrente");
+    await choose(user, sheet.getByRole("combobox", { name: "Categoria" }), "Mercado");
     await user.click(sheet.getByRole("button", { name: "Lançar" }));
 
     await expect.poll(() => db.requests.transactions).toHaveLength(1);

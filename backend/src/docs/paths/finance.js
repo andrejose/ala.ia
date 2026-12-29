@@ -236,7 +236,7 @@ export const financePaths = {
       description:
         "Envie o arquivo do extrato **cru no corpo** (ex.: `Content-Type: text/csv`), como veio do banco, " +
         `até ${MAX_IMPORT_FILE}. Aceita o CSV do extrato do Banco do Brasil e do Santander e o CSV da fatura do ` +
-        "cartão Nubank; o banco é reconhecido pelo conteúdo. Nada é gravado: a resposta traz cada linha com o " +
+        "cartão Nubank, os PDFs do Banco do Brasil, do Santander (incluindo o extrato consolidado mensal) e do Nubank, e OFX; o banco é reconhecido pelo conteúdo. Nada é gravado: a resposta traz cada linha com o " +
         "tipo, a categoria sugerida (pelas categorias já usadas em descrições parecidas) e o status: " +
         "`new`, `imported` (já importada nesta conta) ou `similar` (mesma data e valor de um lançamento que já " +
         "está na conta). O arquivo é lido em memória e descartado.",

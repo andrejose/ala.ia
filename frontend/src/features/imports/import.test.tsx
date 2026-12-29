@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ImportRow } from "../../lib/types";
+import { choose } from "../../test/choose";
 import { renderApp } from "../../test/renderApp";
 import { db } from "../../test/server";
 
@@ -41,8 +42,7 @@ async function readFile() {
   expect(await screen.findByRole("heading", { name: "Importar extrato" })).toBeInTheDocument();
 
   const account = screen.getByRole("combobox", { name: /^Conta/ });
-  await within(account).findByRole("option", { name: "Conta corrente" });
-  await app.user.selectOptions(account, "Conta corrente");
+  await choose(app.user, account, "Conta corrente");
   const file = new File(['"Data","Lançamento"\n'], "extrato.csv", { type: "text/csv" });
   await app.user.upload(screen.getByLabelText("Arquivo do extrato"), file);
   await app.user.click(screen.getByRole("button", { name: "Ler arquivo" }));
@@ -71,8 +71,8 @@ describe("Importar extrato", () => {
     expect(list.getByRole("checkbox", { name: /Mercado da semana/ })).toBeDisabled();
 
     // Uma despesa marcada está sem categoria: escolhe para todas de uma vez
-    await user.selectOptions(screen.getByRole("combobox", { name: "Despesas sem categoria" }), "Mercado");
-    expect(list.getByRole("combobox", { name: /Categoria de Pix - Enviado/ })).toHaveValue("c1");
+    await choose(user, screen.getByRole("combobox", { name: "Despesas sem categoria" }), "Mercado");
+    expect(list.getByRole("combobox", { name: /Categoria de Pix - Enviado/ })).toHaveValue("Mercado");
 
     await user.click(screen.getByRole("button", { name: "Importar 3" }));
 
@@ -115,16 +115,16 @@ describe("Importar extrato", () => {
     const list = within(await screen.findByRole("list", { name: "Lançamentos do arquivo" }));
     const category = (name: RegExp) => list.getByRole("combobox", { name });
 
-    await user.selectOptions(category(/^Categoria de Assinatura Exemplo/), "Assinaturas");
-    expect(category(/^Categoria de IOF de/)).toHaveValue("c3");
+    await choose(user, category(/^Categoria de Assinatura Exemplo/), "Assinaturas");
+    expect(category(/^Categoria de IOF de/)).toHaveValue("Assinaturas");
     // Outras linhas não mudam
     expect(category(/^Categoria de Posto/)).toHaveValue("");
 
     // Depois que o IOF ganha uma categoria própria, ele não acompanha mais
-    await user.selectOptions(category(/^Categoria de IOF de/), "Mercado");
-    await user.selectOptions(category(/^Categoria de Assinatura Exemplo/), "Mercado");
-    await user.selectOptions(category(/^Categoria de Assinatura Exemplo/), "Assinaturas");
-    expect(category(/^Categoria de IOF de/)).toHaveValue("c1");
+    await choose(user, category(/^Categoria de IOF de/), "Mercado");
+    await choose(user, category(/^Categoria de Assinatura Exemplo/), "Mercado");
+    await choose(user, category(/^Categoria de Assinatura Exemplo/), "Assinaturas");
+    expect(category(/^Categoria de IOF de/)).toHaveValue("Mercado");
   });
 
   it("avisa quando a fatura de cartão vai para uma conta que não é cartão", async () => {

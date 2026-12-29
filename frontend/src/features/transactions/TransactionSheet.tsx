@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import { FormError, MoneyField, Segmented, SelectField, Toggle } from "../../components/fields";
+import { accountOption, categoryOption, ComboboxField } from "../../components/Combobox";
+import { FormError, MoneyField, Segmented, Toggle } from "../../components/fields";
 import { Sheet, useUnsavedChanges } from "../../components/Sheet";
 import { Button, TextField } from "../../components/ui";
 import { api } from "../../lib/api";
@@ -275,56 +276,41 @@ function TransactionForm({
         />
 
         <div className={isTransfer ? "grid grid-cols-2 gap-3" : ""}>
-          <SelectField
+          <ComboboxField
             id="tx-account"
             label={isTransfer ? "De" : type === "income" ? "Entrou em" : "Saiu de"}
             value={accountId}
-            onChange={(e) => setAccountId(e.target.value)}
+            options={activeAccounts.map(accountOption)}
+            onChange={setAccountId}
+            placeholder="Escolha a conta"
             error={errors.account_id}
-          >
-            <option value="">Escolha a conta</option>
-            {activeAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </SelectField>
+          />
 
           {isTransfer && (
-            <SelectField
+            <ComboboxField
               id="tx-destination"
               label="Para"
               value={destinationId}
-              onChange={(e) => setDestinationId(e.target.value)}
+              options={activeAccounts.map(accountOption)}
+              onChange={setDestinationId}
+              placeholder="Escolha a conta"
               error={errors.destination_account_id}
-            >
-              <option value="">Escolha a conta</option>
-              {activeAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </SelectField>
+            />
           )}
         </div>
 
         {!isTransfer && (
-          <SelectField
+          <ComboboxField
             id="tx-category"
             label="Categoria"
             value={categoryId}
-            onChange={(e) => (e.target.value === "__new" ? setCreatingCategory(true) : setCategoryId(e.target.value))}
+            options={categoryOptions.map((c) => categoryOption(c))}
+            onChange={setCategoryId}
+            placeholder="Escolha a categoria"
+            action={{ label: "Nova categoria…", onSelect: () => setCreatingCategory(true) }}
             error={errors.category_id}
             hint={categoryOptions.length === 0 ? "Você ainda não tem categorias deste tipo. Crie uma na lista." : undefined}
-          >
-            <option value="">Escolha a categoria</option>
-            {categoryOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-            <option value="__new">+ Nova categoria…</option>
-          </SelectField>
+          />
         )}
 
         <TextField
