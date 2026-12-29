@@ -61,6 +61,12 @@ export const categoryColors = [
   { value: "#6E655C", label: "Cinza-quente" },
 ];
 
+const sizes = {
+  xs: { box: "size-7 rounded-xl", icon: "size-3.5" },
+  sm: { box: "size-9 rounded-2xl", icon: "size-4" },
+  md: { box: "size-11 rounded-2xl", icon: "size-5" },
+};
+
 // Bolinha colorida com o ícone da categoria
 export function CategoryIcon({
   icon,
@@ -69,18 +75,18 @@ export function CategoryIcon({
 }: {
   icon: string | null;
   color: string | null;
-  size?: "sm" | "md";
+  size?: "xs" | "sm" | "md";
 }) {
   const Icon = (icon && categoryIcons[icon]?.icon) || (icon === "transfer" ? ArrowLeftRight : Tag);
   const tint = color ?? "var(--muted)";
 
   return (
     <span
-      className={`grid shrink-0 place-items-center rounded-2xl ${size === "sm" ? "size-9" : "size-11"}`}
+      className={`grid shrink-0 place-items-center ${sizes[size].box}`}
       style={{ backgroundColor: `color-mix(in srgb, ${tint} 16%, transparent)`, color: tint }}
       aria-hidden="true"
     >
-      <Icon className={size === "sm" ? "size-4" : "size-5"} strokeWidth={2.2} />
+      <Icon className={sizes[size].icon} strokeWidth={2.2} />
     </span>
   );
 }

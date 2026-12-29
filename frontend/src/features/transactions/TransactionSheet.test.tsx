@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { http } from "msw";
 import { describe, expect, it } from "vitest";
 import { today } from "../../lib/money";
+import { choose } from "../../test/choose";
 import { renderApp } from "../../test/renderApp";
 import { apiError, db, server } from "../../test/server";
 
@@ -12,7 +13,6 @@ async function openSheet(path = "/") {
   await app.user.click(button);
   const sheet = await screen.findByRole("dialog", { name: "Novo lançamento" });
   // Espera as contas carregarem no seletor
-  await within(sheet).findByRole("option", { name: "Conta corrente" });
   return { ...app, sheet: within(sheet) };
 }
 
@@ -22,8 +22,8 @@ describe("Lançar", () => {
 
     await user.type(sheet.getByRole("textbox", { name: "Valor" }), "1.234,56");
     await user.type(sheet.getByRole("textbox", { name: "Descrição" }), "Feira da semana");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Saiu de" }), "Conta corrente");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Categoria" }), "Mercado");
+    await choose(user, sheet.getByRole("combobox", { name: "Saiu de" }), "Conta corrente");
+    await choose(user, sheet.getByRole("combobox", { name: "Categoria" }), "Mercado");
     await user.click(sheet.getByRole("button", { name: "Lançar" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Maria" })).toBeInTheDocument();
@@ -48,10 +48,13 @@ describe("Lançar", () => {
     await user.click(sheet.getByRole("radio", { name: "Receita" }));
     await user.type(sheet.getByRole("textbox", { name: "Valor" }), "5000");
     await user.type(sheet.getByRole("textbox", { name: "Descrição" }), "Salário de novembro");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Entrou em" }), "Conta corrente");
+    await choose(user, sheet.getByRole("combobox", { name: "Entrou em" }), "Conta corrente");
     // Na receita, só aparecem as categorias de receita
+    await user.click(sheet.getByRole("combobox", { name: "Categoria" }));
+    expect(await sheet.findByRole("option", { name: "Salário" })).toBeInTheDocument();
     expect(sheet.queryByRole("option", { name: "Mercado" })).not.toBeInTheDocument();
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Categoria" }), "Salário");
+    await user.keyboard("{Escape}");
+    await choose(user, sheet.getByRole("combobox", { name: "Categoria" }), "Salário");
     await user.click(sheet.getByRole("switch", { name: /Já recebi/ }));
     await user.click(sheet.getByRole("button", { name: "Lançar" }));
 
@@ -71,8 +74,8 @@ describe("Lançar", () => {
     await user.type(sheet.getByRole("textbox", { name: "Valor" }), "200");
     await user.type(sheet.getByRole("textbox", { name: "Descrição" }), "Dinheiro para a semana");
     expect(sheet.queryByRole("combobox", { name: "Categoria" })).not.toBeInTheDocument();
-    await user.selectOptions(sheet.getByRole("combobox", { name: "De" }), "Conta corrente");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Para" }), "Carteira");
+    await choose(user, sheet.getByRole("combobox", { name: "De" }), "Conta corrente");
+    await choose(user, sheet.getByRole("combobox", { name: "Para" }), "Carteira");
     await user.click(sheet.getByRole("button", { name: "Lançar" }));
 
     await expect.poll(() => db.requests.transactions).toHaveLength(1);
@@ -102,8 +105,8 @@ describe("Lançar", () => {
     await user.click(sheet.getByRole("radio", { name: "Transferência" }));
     await user.type(sheet.getByRole("textbox", { name: "Valor" }), "10");
     await user.type(sheet.getByRole("textbox", { name: "Descrição" }), "Mesma conta");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "De" }), "Carteira");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Para" }), "Carteira");
+    await choose(user, sheet.getByRole("combobox", { name: "De" }), "Carteira");
+    await choose(user, sheet.getByRole("combobox", { name: "Para" }), "Carteira");
     await user.click(sheet.getByRole("button", { name: "Lançar" }));
 
     expect(sheet.getByText("Escolha uma conta diferente da de origem.")).toBeInTheDocument();
@@ -120,8 +123,8 @@ describe("Lançar", () => {
 
     await user.type(sheet.getByRole("textbox", { name: "Valor" }), "50");
     await user.type(sheet.getByRole("textbox", { name: "Descrição" }), "Padaria");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Saiu de" }), "Carteira");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Categoria" }), "Mercado");
+    await choose(user, sheet.getByRole("combobox", { name: "Saiu de" }), "Carteira");
+    await choose(user, sheet.getByRole("combobox", { name: "Categoria" }), "Mercado");
     await user.click(sheet.getByRole("button", { name: "Lançar" }));
 
     expect(await sheet.findByRole("alert")).toHaveTextContent("A conta ou a categoria escolhida não vale para este lançamento");

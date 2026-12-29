@@ -1,7 +1,8 @@
 import { CircleCheck, FileUp, TriangleAlert } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { FormError, SelectField } from "../../components/fields";
+import { accountOption, categoryOption, ComboboxField } from "../../components/Combobox";
+import { FormError } from "../../components/fields";
 import { Money } from "../../components/Money";
 import { PageHeader } from "../../components/PageHeader";
 import { Button, Card } from "../../components/ui";
@@ -90,20 +91,15 @@ function FileStep({ householdId, onPreview }: { householdId: string; onPreview: 
   return (
     <Card className="p-5 sm:p-6">
       <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
-        <SelectField
+        <ComboboxField
           id="import-account"
           label="Conta"
           value={accountId}
-          onChange={(e) => setAccountId(e.target.value)}
+          options={active.map(accountOption)}
+          onChange={setAccountId}
+          placeholder="Escolha a conta"
           hint="Onde os lançamentos vão entrar. Para a fatura do cartão, escolha a conta do cartão."
-        >
-          <option value="">Escolha a conta</option>
-          {active.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </SelectField>
+        />
 
         <div>
           <label htmlFor="import-file" className="mb-1.5 block text-sm font-bold">Arquivo do extrato</label>
@@ -117,7 +113,7 @@ function FileStep({ householdId, onPreview }: { householdId: string; onPreview: 
           />
           <span id="import-file-hint" className="mt-1.5 block text-sm text-muted">
             Extrato do Banco do Brasil ou do Santander e fatura do cartão Nubank, em CSV ou PDF; fatura do cartão
-            Santander e poupança do BB, em PDF; e OFX de qualquer banco. O arquivo é lido e descartado: não fica guardado.
+            Santander, extrato consolidado do Santander e poupança do BB, em PDF; e OFX de qualquer banco. O arquivo é lido e descartado: não fica guardado.
           </span>
         </div>
 
@@ -256,20 +252,15 @@ function PreviewStep({
           {(["expense", "income"] as const)
             .filter((type) => missingTypes.has(type))
             .map((type) => (
-              <SelectField
+              <ComboboxField
                 key={type}
                 id={`fill-${type}`}
                 label={type === "expense" ? "Despesas sem categoria" : "Receitas sem categoria"}
                 value=""
-                onChange={(e) => fillMissing(type, e.target.value)}
-              >
-                <option value="">Escolha a categoria</option>
-                {options[type].map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </SelectField>
+                options={options[type].map((c) => categoryOption(c))}
+                onChange={(categoryId) => fillMissing(type, categoryId)}
+                placeholder="Escolha a categoria"
+              />
             ))}
         </Card>
       )}
@@ -360,21 +351,16 @@ function PreviewRow({
         </label>
       </div>
       {!imported && (
-        <SelectField
+        <ComboboxField
           id={`${id}-category`}
           label={`Categoria de ${row.description}`}
           hideLabel
           value={choice.category_id}
-          onChange={(e) => onChange({ category_id: e.target.value, selected: true, chosen: true })}
+          options={categories.map((c) => categoryOption(c))}
+          onChange={(category_id) => onChange({ category_id, selected: true, chosen: true })}
+          placeholder="Categoria"
           error={invalid ? "Escolha a categoria" : undefined}
-        >
-          <option value="">Categoria</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </SelectField>
+        />
       )}
     </li>
   );

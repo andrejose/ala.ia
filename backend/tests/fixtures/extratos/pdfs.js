@@ -209,3 +209,80 @@ export function bbSavingsPdf() {
     ],
   ]);
 }
+
+// Santander, "Extrato Consolidado Inteligente" (mensal): a data só vem no
+// primeiro lançamento do dia, saídas têm "-" no fim, o saldo aparece no último
+// do dia e a tabela continua na página seguinte. Depois dela vêm outras seções,
+// com datas e valores que não podem entrar.
+export function santanderConsolidatedPdf({ closing = "5.609,79" } = {}) {
+  const header = (y) => [
+    { x: 34, y, text: "Data" },
+    { x: 65, y, text: "Descrição" },
+    { x: 298, y, text: "Nº Documento" },
+    { x: 409, y, text: "Movimento (R$)" },
+    { x: 508, y, text: "Saldo (R$)" },
+  ];
+  const title = [
+    { x: 421, y: 815, text: "EXTRATO CONSOLIDADO INTELIGENTE" },
+    { x: 511, y: 806, text: "janeiro/2026" },
+  ];
+  const footer = (page) => [
+    { x: 34, y: 32, text: "Extrato_PF_A4_Inteligente - 27/11/2024" },
+    { x: 34, y: 27, text: "BALP_UY_EXEMPLO.PIM -" },
+    { x: 529, y: 20, text: `Pagina: ${page}/3` },
+  ];
+  const entry = (y, day, description, amount, balance, document = "-") => [
+    ...(day ? [{ x: 34, y, text: day }] : []),
+    { x: 65, y, text: description },
+    { x: 319, y, text: document },
+    { x: 433, y, text: amount },
+    ...(balance ? [{ x: 509, y, text: balance }] : []),
+  ];
+  const detail = (y, text) => ({ x: 65, y, text });
+  return buildPdf([
+    [
+      ...title,
+      { x: 54, y: 462, text: "(+)" },
+      { x: 74, y: 462, text: "Total de Créditos" },
+      { x: 379, y: 462, text: "5.000,02" },
+      { x: 71, y: 294, text: "Conta Corrente" },
+      { x: 34, y: 269, text: "Movimentação" },
+      ...header(247),
+      detail(236, "SALDO EM 31/12"),
+      { x: 509, y: 236, text: "1.000,00" },
+      ...entry(227, "02/01", "PIX ENVIADO", "240,00-"),
+      detail(217, "Academia Exemplo Ltda"),
+      ...entry(208, null, "REMUNERACAO APLICACAO AUTOMATICA", "0,02", "760,02"),
+      ...entry(198, "07/01", "CREDITO DE SALARIO", "5.000,00", null, "010107"),
+      ...footer(1),
+    ],
+    [
+      ...title,
+      ...header(776),
+      // O detalhe do salário ficou na página seguinte
+      detail(766, "CNPJ 000000000000000"),
+      ...entry(757, null, "PIX ENVIADO Pessoa Exemplo", "12,00-", "5.748,02"),
+      ...entry(748, "12/01", "DEBITO AUT. CTA ENERGIA ELETRICA", "100,00-"),
+      detail(738, "ENERGIA EXEMPLO"),
+      ...entry(728, null, "DEBITO AUT. CONTA AGUA E ESGOTO", "38,23-", "5.609,79"),
+      detail(718, "AGUAS EXEMPLO"),
+      detail(708, "SALDO EM 31/01"),
+      { x: 509, y: 708, text: closing },
+      { x: 34, y: 690, text: "Se você não tem Limite da Conta e a sua conta ficou com saldo devedor" },
+      { x: 71, y: 676, text: "Débito Automático em Conta Corrente" },
+      { x: 34, y: 630, text: "12/01" },
+      { x: 77, y: 630, text: "ENERGIA EXEMPLO" },
+      { x: 320, y: 630, text: "100,00" },
+      ...footer(2),
+    ],
+    [
+      ...title,
+      { x: 34, y: 475, text: "Poupança" },
+      { x: 34, y: 406, text: "Data" },
+      { x: 34, y: 385, text: "02/01" },
+      { x: 74, y: 385, text: "JUROS TAXA = 0,50 %" },
+      { x: 419, y: 385, text: "1,17" },
+      ...footer(3),
+    ],
+  ]);
+}

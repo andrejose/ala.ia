@@ -3,12 +3,12 @@ import { ChevronDown } from "lucide-react";
 
 // Campos de formulário além do TextField (ui.tsx)
 
-const fieldBox =
+export const fieldBox =
   "h-12 w-full rounded-2xl border bg-surface px-4 text-base outline-none transition focus:ring-4";
-const okBorder = "border-line focus:border-primary focus:ring-primary-soft";
-const errorBorder = "border-expense focus:ring-expense-soft";
+export const okBorder = "border-line focus:border-primary focus:ring-primary-soft";
+export const errorBorder = "border-expense focus:ring-expense-soft";
 
-function FieldMessage({ id, error, hint }: { id: string; error?: string; hint?: string }) {
+export function FieldMessage({ id, error, hint }: { id: string; error?: string; hint?: string }) {
   if (error) {
     return (
       <span id={`${id}-error`} className="mt-1.5 block text-sm font-semibold text-expense">

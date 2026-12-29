@@ -18,17 +18,25 @@ export function withImportHashes(rows) {
 
 // Palavras que não ajudam a reconhecer o estabelecimento
 const NOISE = new Set([
-  "pix", "enviado", "recebido", "agendamento", "compra", "com", "cartao", "pagto", "pagamento",
+  "pix", "enviado", "recebido", "agendado", "agendamento", "compra", "com", "cartao", "pagto", "pagamento",
   "de", "da", "do", "das", "dos", "e", "ltda", "me", "sa", "s", "a", "pg", "ec", "mp", "ifd", "parcela",
 ]);
 
-// "Pix - Enviado · PIZZARIA NAPOLITANA LTDA" -> "pizzaria napolitana"
-export function descriptionKey(description) {
-  const words = normalize(description)
+const keyWords = (text) =>
+  normalize(text)
     .replace(/[^a-z ]+/g, " ")
     .split(" ")
-    .filter((word) => word.length > 1 && !NOISE.has(word));
-  return words.slice(0, 2).join(" ");
+    .filter((word) => word.length > 1 && !NOISE.has(word))
+    .slice(0, 2)
+    .join(" ");
+
+// "Pix - Enviado · PIZZARIA NAPOLITANA LTDA" -> "pizzaria napolitana"
+// Depois do "·" vem com quem foi; antes, só o tipo da operação. Olhar primeiro
+// o depois evita que "DEBITO AUT. ... · EMPRESA DE LUZ" e "DEBITO AUT. ... · EMPRESA DE ÁGUA"
+// pareçam a mesma coisa.
+export function descriptionKey(description) {
+  const [, ...detail] = String(description ?? "").split(" · ");
+  return keyWords(detail.join(" ")) || keyWords(description);
 }
 
 // IOF cobrado sobre uma compra no exterior: 'IOF de "Anthropic* Claude Sub"'

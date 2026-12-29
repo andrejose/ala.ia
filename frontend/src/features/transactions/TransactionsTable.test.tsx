@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TransactionSearchRow } from "../../lib/types";
+import { choose } from "../../test/choose";
 import { renderApp } from "../../test/renderApp";
 import { db } from "../../test/server";
 
@@ -105,6 +106,9 @@ describe("Tabela de lançamentos", () => {
 
     await user.click(screen.getByRole("button", { name: /^Categoria / }));
     await user.click(screen.getByRole("checkbox", { name: "Sem categoria (transferências)" }));
+    // A busca encurta a lista sem mexer no que já está marcado
+    await user.type(screen.getByRole("searchbox", { name: "Buscar em Categoria" }), "INDEF");
+    expect(screen.queryByRole("checkbox", { name: "Sem categoria (transferências)" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: "Indefinido" }));
     await vi.waitFor(() => expect(lastSearch()).toMatchObject({ category: "none,c9" }));
     expect(screen.getByRole("button", { name: /^Categoria / })).toHaveTextContent("2 escolhidas");
@@ -129,7 +133,7 @@ describe("Tabela de lançamentos", () => {
     await user.click(table().getByRole("checkbox", { name: "Marcar AÇOUGUE SERRA ALTA" }));
     expect(screen.getByText("2 marcados")).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Nova categoria"), "Transporte");
+    await choose(user, screen.getByLabelText("Nova categoria"), "Transporte");
     await user.click(screen.getByRole("button", { name: "Mover" }));
 
     await expect.poll(() => db.recategorizeRequests).toEqual([{ category_id: "c3", ids: ["t1", "t2"] }]);
@@ -147,7 +151,7 @@ describe("Tabela de lançamentos", () => {
     await user.click(screen.getByRole("button", { name: "Marcar todos os 120 do filtro" }));
     expect(screen.getByText("Todos os 120 do filtro marcados")).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Nova categoria"), "Transporte");
+    await choose(user, screen.getByLabelText("Nova categoria"), "Transporte");
     await user.click(screen.getByRole("button", { name: "Mover" }));
 
     await expect.poll(() => db.recategorizeRequests).toEqual([

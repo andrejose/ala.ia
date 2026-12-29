@@ -81,6 +81,7 @@ describe("Arquivar categorias", () => {
     await user.click(button);
     const sheet = within(await screen.findByRole("dialog", { name: "Novo lançamento" }));
 
+    await user.click(sheet.getByRole("combobox", { name: "Categoria" }));
     expect(await sheet.findByRole("option", { name: "Mercado" })).toBeInTheDocument();
     expect(sheet.queryByRole("option", { name: "Academia" })).not.toBeInTheDocument();
   });
@@ -94,7 +95,8 @@ describe("Arquivar categorias", () => {
     const sheet = within(await screen.findByRole("dialog", { name: "Editar lançamento" }));
 
     const select = sheet.getByRole("combobox", { name: "Categoria" });
-    expect(await within(select).findByRole("option", { name: "Academia" })).toBeInTheDocument();
-    expect(select).toHaveValue("c3");
+    await expect.poll(() => select).toHaveValue("Academia");
+    await user.click(select);
+    expect(sheet.getByRole("option", { name: "Academia" })).toHaveAttribute("aria-selected", "true");
   });
 });

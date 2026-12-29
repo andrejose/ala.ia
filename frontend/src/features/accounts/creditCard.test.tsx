@@ -43,8 +43,8 @@ describe("Cartão de crédito", () => {
 
     expect(sheet.getByRole("radio", { name: "Transferência" })).toBeChecked();
     expect(sheet.getByRole("textbox", { name: "Valor" })).toHaveValue("800,00");
-    expect(sheet.getByRole("combobox", { name: "De" })).toHaveValue("a1");
-    expect(sheet.getByRole("combobox", { name: "Para" })).toHaveValue("card");
+    expect(sheet.getByRole("combobox", { name: "De" })).toHaveValue("Conta corrente");
+    expect(sheet.getByRole("combobox", { name: "Para" })).toHaveValue("Nubank");
 
     await user.click(sheet.getByRole("button", { name: "Lançar" }));
 

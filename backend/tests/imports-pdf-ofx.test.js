@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import request from "supertest";
 import { beforeAll, describe, expect, it } from "vitest";
 import { app } from "../src/app.js";
-import { bbPdf, bbSavingsPdf, nubankPdf, santanderCardPdf, santanderPdf } from "./fixtures/extratos/pdfs.js";
+import { bbPdf, bbSavingsPdf, nubankPdf, santanderCardPdf, santanderConsolidatedPdf, santanderPdf } from "./fixtures/extratos/pdfs.js";
 import { buildPdf } from "./helpers/pdf.js";
 import { createAccount, createCategory, createTestUser } from "./helpers/users.js";
 
@@ -157,6 +157,62 @@ describe("Importação de PDF", () => {
       { date: "2026-10-30", description: "Transferencia Para Conta", amount: 513.91, type: "expense", selected: false },
     ]);
     expect(res.body.rows[0].note).toMatch(/transferência entre as contas/);
+  });
+
+  it("Santander, extrato consolidado: só a conta corrente, com data repetida, detalhe e troca de página", async () => {
+    const account = await createAccount(ana, { name: "Santander Consolidado" });
+    const res = await preview(account.id, santanderConsolidatedPdf());
+
+    expect(res.status).toBe(200);
+    expect(res.body.source).toMatchObject({ id: "santander-consolidated-pdf", kind: "checking" });
+    expect(res.body.rows.map(({ date, description, amount, type }) => [date, description, amount, type])).toEqual([
+      ["2026-01-02", "PIX ENVIADO · Academia Exemplo Ltda", 240, "expense"],
+      ["2026-01-02", "REMUNERACAO APLICACAO AUTOMATICA", 0.02, "income"],
+      ["2026-01-07", "CREDITO DE SALARIO · CNPJ 000000000000000", 5000, "income"],
+      ["2026-01-07", "PIX ENVIADO · Pessoa Exemplo", 12, "expense"],
+      ["2026-01-12", "DEBITO AUT. CTA ENERGIA ELETRICA · ENERGIA EXEMPLO", 100, "expense"],
+      ["2026-01-12", "DEBITO AUT. CONTA AGUA E ESGOTO · AGUAS EXEMPLO", 38.23, "expense"],
+    ]);
+
+    // Importar de novo o mesmo mês não duplica
+    await importAll(account.id, santanderConsolidatedPdf());
+    const again = await preview(account.id, santanderConsolidatedPdf());
+    expect(again.body.summary).toMatchObject({ total: 6, imported: 6 });
+  });
+
+  it("Santander, extrato consolidado: recusa se a soma não bater com o saldo impresso", async () => {
+    const account = await createAccount(ana);
+    const res = await preview(account.id, santanderConsolidatedPdf({ closing: "5.609,80" }));
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatchObject({ code: "INVALID_FILE", message: expect.stringContaining("não bate com o saldo") });
+  });
+
+  it("sugestão de categoria: débitos automáticos de empresas diferentes não se confundem", async () => {
+    const bia = await createTestUser({ name: "Bia Sugestão" });
+    const account = await createAccount(bia, { name: "Santander" });
+    const energy = await createCategory(bia, { name: "Luz", type: "expense" });
+    const saved = await request(app)
+      .post(`${bia.base}/transactions`)
+      .set(bia.authHeader)
+      .send({
+        type: "expense",
+        description: "DEBITO AUT. CTA ENERGIA ELETRICA · ENERGIA EXEMPLO",
+        amount: 90,
+        account_id: account.id,
+        category_id: energy.id,
+        due_date: "2025-12-12",
+        payment_date: "2025-12-12",
+      });
+    expect(saved.status).toBe(201);
+
+    const res = await request(app)
+      .post(`${bia.base}/imports/preview?account_id=${account.id}`)
+      .set(bia.authHeader)
+      .set("Content-Type", "application/pdf")
+      .send(santanderConsolidatedPdf());
+    const category = (start) => res.body.rows.find((row) => row.description.startsWith(start)).category_id;
+    expect(category("DEBITO AUT. CTA ENERGIA")).toBe(energy.id);
+    expect(category("DEBITO AUT. CONTA AGUA")).toBeNull();
   });
 
   it("recusa PDF corrompido e PDF de outro banco (400)", async () => {

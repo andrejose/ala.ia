@@ -1,6 +1,7 @@
 import { FileUp, Plus, Table2 } from "lucide-react";
 import { Link } from "react-router";
 import { useMemo, useState } from "react";
+import { accountOption, ComboboxField } from "../../components/Combobox";
 import { SelectField } from "../../components/fields";
 import { MonthSwitcher } from "../../components/MonthSwitcher";
 import { PageHeader } from "../../components/PageHeader";
@@ -132,14 +133,13 @@ export function TransactionsPage() {
             <option value="paid">Pagos e recebidos</option>
             <option value="pending">Pendentes</option>
           </SelectField>
-          <SelectField id="filter-account" label="Conta" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-            <option value="">Todas</option>
-            {(accounts.data ?? []).map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </SelectField>
+          <ComboboxField
+            id="filter-account"
+            label="Conta"
+            value={accountId}
+            options={[{ value: "", label: "Todas" }, ...(accounts.data ?? []).map(accountOption)]}
+            onChange={setAccountId}
+          />
         </div>
       </div>
 

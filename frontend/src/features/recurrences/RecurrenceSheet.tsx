@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { FormError, MoneyField, SelectField, Toggle } from "../../components/fields";
+import { accountOption, categoryOption, ComboboxField } from "../../components/Combobox";
+import { FormError, MoneyField, Toggle } from "../../components/fields";
 import { Sheet, useUnsavedChanges } from "../../components/Sheet";
 import { Button, TextField } from "../../components/ui";
 import { api } from "../../lib/api";
@@ -104,44 +105,35 @@ function RecurrenceForm({ householdId, recurrence, onDone }: { householdId: stri
       />
 
       <div className={isTransfer ? "grid grid-cols-2 gap-3" : ""}>
-        <SelectField
+        <ComboboxField
           id="rec-account"
           label={isTransfer ? "De" : recurrence.type === "income" ? "Entra em" : "Sai de"}
           value={accountId}
-          onChange={(e) => setAccountId(e.target.value)}
+          options={activeAccounts.map(accountOption)}
+          onChange={setAccountId}
           error={errors.account_id}
-        >
-          {activeAccounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </SelectField>
+        />
         {isTransfer && (
-          <SelectField
+          <ComboboxField
             id="rec-destination"
             label="Para"
             value={destinationId}
-            onChange={(e) => setDestinationId(e.target.value)}
+            options={activeAccounts.map(accountOption)}
+            onChange={setDestinationId}
             error={errors.destination_account_id}
-          >
-            {activeAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </SelectField>
+          />
         )}
       </div>
 
       {!isTransfer && (
-        <SelectField id="rec-category" label="Categoria" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} error={errors.category_id}>
-          {categoryOptions.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </SelectField>
+        <ComboboxField
+          id="rec-category"
+          label="Categoria"
+          value={categoryId}
+          options={categoryOptions.map((c) => categoryOption(c))}
+          onChange={setCategoryId}
+          error={errors.category_id}
+        />
       )}
 
       <div className="grid grid-cols-2 gap-3">

@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown, Download, List, Repeat, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
+import { categoryOption, ComboboxField } from "../../components/Combobox";
 import { FormError } from "../../components/fields";
 import { Money } from "../../components/Money";
 import { PageHeader } from "../../components/PageHeader";
@@ -9,6 +10,7 @@ import { api } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { errorMessage, useHouseholdMutation } from "../../lib/mutations";
 import { periodPresets } from "../../lib/periods";
+import { matchesSearch } from "../../lib/search";
 import { useAccounts, useCategories, useTransactionSearch, type TransactionSearchParams } from "../../lib/queries";
 import type { Account, Category, Transaction, TransactionSearchRow, TransactionType } from "../../lib/types";
 import { useHousehold } from "../household/HouseholdProvider";
@@ -535,6 +537,8 @@ function MultiSelect({
   onChange: (value: string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const visible = options.filter((o) => matchesSearch(o.label, query));
   const chosen = options.filter((o) => value.includes(o.value));
   const summary = chosen.length === 0 ? "Todas" : chosen.length === 1 ? chosen[0].label : `${chosen.length} escolhidas`;
   const id = `filter-${label.toLowerCase()}`;
@@ -549,7 +553,10 @@ function MultiSelect({
         aria-expanded={open}
         aria-controls={`${id}-panel`}
         aria-labelledby={`${id}-label ${id}-summary`}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setOpen((o) => !o);
+          setQuery("");
+        }}
         className={`${inputClass} flex items-center justify-between gap-2 text-left`}
       >
         <span id={`${id}-summary`} className={`truncate ${chosen.length ? "text-ink" : "text-muted"}`}>
@@ -563,7 +570,17 @@ function MultiSelect({
           className="absolute z-20 mt-1 max-h-72 w-full min-w-56 overflow-y-auto rounded-2xl border border-line bg-surface p-2 shadow-card"
         >
           <legend className="sr-only">{label}</legend>
-          {options.map((option) => (
+          <input
+            type="search"
+            aria-label={`Buscar em ${label}`}
+            placeholder="Buscar…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            autoFocus
+            className={`${inputClass} mb-1`}
+          />
+          {visible.length === 0 && <p className="px-2 py-1.5 text-sm text-muted">Nada encontrado.</p>}
+          {visible.map((option) => (
             <label key={option.value} className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-sm hover:bg-surface-2">
               <input
                 type="checkbox"
@@ -749,26 +766,20 @@ function BulkBar({
         )}
       </p>
       <div className="ml-auto flex flex-wrap items-center gap-2">
-        <label htmlFor="bulk-category" className="sr-only">
-          Nova categoria
-        </label>
-        <select id="bulk-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={`${inputClass} w-56`}>
-          <option value="">Mover para a categoria…</option>
-          <optgroup label="Despesas">
-            {grouped.expense.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="Receitas">
-            {grouped.income.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </optgroup>
-        </select>
+        <div className="w-64">
+          <ComboboxField
+            id="bulk-category"
+            label="Nova categoria"
+            hideLabel
+            value={categoryId}
+            options={[
+              ...grouped.expense.map((c) => categoryOption(c, "Despesas")),
+              ...grouped.income.map((c) => categoryOption(c, "Receitas")),
+            ]}
+            onChange={setCategoryId}
+            placeholder="Mover para a categoria…"
+          />
+        </div>
         <Button className="h-11 px-4 text-sm" onClick={apply} disabled={!categoryId || move.isPending}>
           {move.isPending ? "Movendo…" : "Mover"}
         </Button>

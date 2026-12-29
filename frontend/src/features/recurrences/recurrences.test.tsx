@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { today } from "../../lib/money";
 import type { Recurrence } from "../../lib/types";
+import { choose } from "../../test/choose";
 import { renderApp } from "../../test/renderApp";
 import { db } from "../../test/server";
 
@@ -30,7 +31,6 @@ async function openNewTransaction() {
   const [button] = await screen.findAllByRole("button", { name: "Novo lançamento" });
   await app.user.click(button);
   const sheet = within(await screen.findByRole("dialog", { name: "Novo lançamento" }));
-  await sheet.findByRole("option", { name: "Conta corrente" });
   return { ...app, sheet };
 }
 
@@ -47,8 +47,8 @@ describe("Lançamentos recorrentes", () => {
 
     await user.type(sheet.getByRole("textbox", { name: "Valor" }), "300");
     await user.type(sheet.getByRole("textbox", { name: "Descrição" }), "Geladeira");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Saiu de" }), "Conta corrente");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Categoria" }), "Mercado");
+    await choose(user, sheet.getByRole("combobox", { name: "Saiu de" }), "Conta corrente");
+    await choose(user, sheet.getByRole("combobox", { name: "Categoria" }), "Mercado");
     await user.click(sheet.getByRole("switch", { name: /Repetir todo mês/ }));
 
     // Repetindo, o "já paguei" vira débito automático, desligado
@@ -79,8 +79,8 @@ describe("Lançamentos recorrentes", () => {
 
     await user.type(sheet.getByRole("textbox", { name: "Valor" }), "50");
     await user.type(sheet.getByRole("textbox", { name: "Descrição" }), "Curso");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Saiu de" }), "Conta corrente");
-    await user.selectOptions(sheet.getByRole("combobox", { name: "Categoria" }), "Mercado");
+    await choose(user, sheet.getByRole("combobox", { name: "Saiu de" }), "Conta corrente");
+    await choose(user, sheet.getByRole("combobox", { name: "Categoria" }), "Mercado");
     await user.click(sheet.getByRole("switch", { name: /Repetir todo mês/ }));
     await user.type(sheet.getByRole("textbox", { name: /^Quantas vezes/ }), "0");
     await user.click(sheet.getByRole("button", { name: "Lançar e repetir" }));

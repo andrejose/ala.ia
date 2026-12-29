@@ -23,6 +23,14 @@ if (!HTMLDialogElement.prototype.close) {
   };
 }
 
+// Nem o showPopover (lista do ComboboxField): sem ele, o jsdom deixa escondido
+// todo elemento com o atributo "popover".
+if (!HTMLElement.prototype.showPopover) {
+  HTMLElement.prototype.showPopover = function showPopover(this: HTMLElement) {
+    this.style.display = "block";
+  };
+}
+
 // Qualquer chamada sem handler é erro: o teste avisa se o app passar a chamar
 // um endpoint novo que a API simulada não conhece.
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
